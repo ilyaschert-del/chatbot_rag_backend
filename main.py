@@ -3,15 +3,17 @@ from rag.rag_pipeline import ask_question
 
 app = FastAPI()
 
-@app.get("/health")
+# Simple health endpoint to confirm backend is running
+@app.get("/")
 def health():
     return {"status": "Backend OK"}
 
+# Current RAG endpoint – POST only (use /docs or a REST client)
 @app.post("/ask")
-def ask(question: str = Query(...)):
+def ask(question: str = Query(..., description="User question for the RAG bot")):
     try:
         result = ask_question(question)
-        return {"retrieved_passages": result}
+        return result
     except Exception as e:
-        # This will reveal the REAL backend error in Swagger
+        # surfaces real backend errors in Swagger UI
         return {"error": str(e)}

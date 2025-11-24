@@ -7,28 +7,22 @@ def load_documents():
     docs = []
 
     for doc in collection.find():
-        # Extract keywords (list -> string)
+        category = doc.get("category_name", "")
+        topic = doc.get("topic_id", "")
+        lang = doc.get("language", "")
         keywords = ", ".join(doc.get("keywords", []))
+        text = doc.get("text", "")
 
-        # Extract French responses
-        fr = doc.get("responses", {}).get("fr", {})
-        fr_answer = fr.get("answer", "")
-        fr_redirect = fr.get("redirect", "")
+        # Final combined text for FAISS
+        combined = (
+            f"Category: {category}\n"
+            f"Topic: {topic}\n"
+            f"Language: {lang}\n"
+            f"Keywords: {keywords}\n"
+            f"Content: {text}"
+        ).strip()
 
-        # Extract English responses (optional for now)
-        en = doc.get("responses", {}).get("en", {})
-        en_answer = en.get("answer", "")
-        en_redirect = en.get("redirect", "")
-
-        # Build one combined text block for FAISS
-        combined_text = f"""
-        Keywords: {keywords}
-        French Answer: {fr_answer}
-        French Redirect: {fr_redirect}
-        English Answer: {en_answer}
-        English Redirect: {en_redirect}
-        """
-
-        docs.append(combined_text.strip())
+        if text:  # only keep real content
+            docs.append(combined)
 
     return docs
