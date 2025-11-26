@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>UIR Chatbot</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Floating button -->
+  <button id="chat-toggle" class="chat-toggle">UIR Bot</button>
+
+  <!-- Chat widget -->
+  <div id="chat-widget" class="chat-widget hidden">
+    <div class="chat-header">
+      <div class="chat-title">UIR Assistant</div>
+      <div class="chat-subtitle">Questions sur les frais, admissions, logement…</div>
+      <button id="chat-close" class="chat-close">&times;</button>
+    </div>
+
+    <div id="chat-messages" class="chat-messages">
+      <!-- messages will be injected here -->
+    </div>
+
+    <div class="chat-input-area">
+      <textarea id="chat-input" placeholder="Pose ta question ici..."></textarea>
+      <button id="chat-send">Envoyer</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
