@@ -1,25 +1,30 @@
-// frontend/app.js
-
 const API_URL = "http://127.0.0.1:8000/ask";
 
-const chatToggle = document.getElementById("chat-toggle");
-const chatWidget = document.getElementById("chat-widget");
-const chatClose = document.getElementById("chat-close");
 const chatMessages = document.getElementById("chat-messages");
 const chatInput = document.getElementById("chat-input");
 const chatSend = document.getElementById("chat-send");
 
-// Open / close widget
-chatToggle.addEventListener("click", () => {
-  chatWidget.classList.toggle("hidden");
-});
+let currentLang = "en";
 
-chatClose.addEventListener("click", () => {
-  chatWidget.classList.add("hidden");
-});
+const translations = {
+  en: {
+    heroTitle: "Ask us about our university",
+    heroSubtitle:
+      "Fees, admissions, housing, scholarships and student life at UIR.",
+    me: "ME",
+    bot: "OUR ASSISTANT",
+    placeholder: "Ask us anything about UIR...",
+    hintPrefix: "Answer in English. ",
+    fallback:
+      "You can ask about fees, admissions, housing, scholarships and student life on campus."
+  }
+};
 
-// Send on button click or Enter
-chatSend.addEventListener("click", sendMessage);
+/* if you later add FR, extend translations and swap based on currentLang */
+
+chatInput.placeholder = translations[currentLang].placeholder;
+
+chatSend.addEventListener("click", () => sendMessage());
 chatInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey) {
     e.preventDefault();
@@ -27,39 +32,40 @@ chatInput.addEventListener("keydown", (e) => {
   }
 });
 
-async function sendMessage() {
-  const question = chatInput.value.trim();
-  if (!question) return;
+chatInput.addEventListener("input", () => autoResize(chatInput));
+autoResize(chatInput);
 
-  appendMessage("user", question);
+async function sendMessage(forcedText) {
+  const rawText = (forcedText ?? chatInput.value).trim();
+  if (!rawText) return;
+
+  const t = translations[currentLang];
+  const question = t.hintPrefix + rawText;
+
+  appendMessage("user", rawText);
   chatInput.value = "";
+  autoResize(chatInput);
+
   chatInput.disabled = true;
   chatSend.disabled = true;
 
-  const loadingId = appendMessage("bot", "Assistant is thinking...");
+  const typingId = appendTypingIndicator();
 
   try {
     const url = `${API_URL}?question=${encodeURIComponent(question)}`;
     const res = await fetch(url, {
       method: "POST",
-      headers: {
-        "Accept": "application/json"
-      }
+      headers: { Accept: "application/json" }
     });
-
     const data = await res.json();
+    removeMessage(typingId);
 
-    // Remove loading message
-    removeMessage(loadingId);
-
-    if (data.error && !data.answer) {
-      appendMessage("bot", "Une erreur est survenue : " + data.error);
-    } else {
-      appendMessage("bot", data.answer || JSON.stringify(data));
-    }
+    const answer =
+      (data && (data.answer || data.response)) || t.fallback;
+    appendMessage("bot", answer);
   } catch (err) {
-    removeMessage(loadingId);
-    appendMessage("bot", "Erreur réseau : " + err.message);
+    removeMessage(typingId);
+    appendMessage("bot", "Network error: " + err.message);
   } finally {
     chatInput.disabled = false;
     chatSend.disabled = false;
@@ -67,25 +73,64 @@ async function sendMessage() {
   }
 }
 
-// Helpers to manage DOM messages
-let messageCounter = 0;
+let msgCounter = 0;
 
 function appendMessage(role, text) {
-  const id = `msg-${messageCounter++}`;
+  const id = `msg-${msgCounter++}`;
+  const wrapper = document.createElement("div");
+  wrapper.className = `message ${role}`;
 
-  const div = document.createElement("div");
-  div.className = `message ${role}`;
-  div.id = id;
-  div.textContent = text;
+  const meta = document.createElement("span");
+  meta.className = "meta";
+  meta.textContent =
+    role === "user"
+      ? translations[currentLang].me
+      : translations[currentLang].bot;
 
-  chatMessages.appendChild(div);
+  const bubble = document.createElement("div");
+  bubble.className =
+    role === "user" ? "bubble user-bubble" : "bubble bot-bubble";
+  bubble.textContent = text;
+
+  wrapper.id = id;
+  wrapper.appendChild(meta);
+  wrapper.appendChild(bubble);
+
+  chatMessages.appendChild(wrapper);
   chatMessages.scrollTop = chatMessages.scrollHeight;
+
+  return id;
+}
+
+function appendTypingIndicator() {
+  const id = `msg-${msgCounter++}`;
+  const wrapper = document.createElement("div");
+  wrapper.className = "message bot";
+
+  const meta = document.createElement("span");
+  meta.className = "meta";
+  meta.textContent = translations[currentLang].bot;
+
+  const bubble = document.createElement("div");
+  bubble.className = "bubble bot-bubble";
+  bubble.textContent = "…";
+
+  wrapper.id = id;
+  wrapper.appendChild(meta);
+  wrapper.appendChild(bubble);
+
+  chatMessages.appendChild(wrapper);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+
   return id;
 }
 
 function removeMessage(id) {
   const el = document.getElementById(id);
-  if (el && el.parentNode) {
-    el.parentNode.removeChild(el);
-  }
+  if (el && el.parentNode) el.parentNode.removeChild(el);
+}
+
+function autoResize(textarea) {
+  textarea.style.height = "auto";
+  textarea.style.height = textarea.scrollHeight + "px";
 }

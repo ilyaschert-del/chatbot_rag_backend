@@ -18,18 +18,23 @@ LLAMA_MODEL = "meta-llama/llama-3.3-70b-instruct:free"
 
 def call_llama(system_prompt: str, question: str, context: str) -> str:
     """
-    Call Llama 3.3 70B Instruct on OpenRouter with retrieved context.
+    Call Llama 3.3 70B Instruct on OpenRouter with optional retrieved context.
     """
     headers = {
         "Authorization": f"Bearer {OPENROUTER_API_KEY}",
         "Content-Type": "application/json",
     }
 
+    # Softer, more natural instruction
     user_message = (
         f"Question: {question}\n\n"
-        f"Relevant context from the university knowledge base:\n{context}\n\n"
-        "Use only this context to answer. If the answer is not in the context, "
-        "say you don't know politely."
+        f"Here is some information from the university knowledge base "
+        f"(you may or may not need all of it):\n{context}\n\n"
+        "Answer the student's question clearly and concisely. "
+        "Do not talk about 'context' or 'knowledge base' in your answer. "
+        "If some details are missing, you can complete them with your "
+        "general knowledge, as long as the answer stays realistic for a "
+        "Moroccan university like UIR."
     )
 
     data = {
@@ -58,48 +63,40 @@ def ask_question(question: str):
     # 2. Build retriever
     retriever = RagRetriever(texts)
 
-    # --- SAFE RETRIEVAL ---
+    # 3. Retrieve passages (but don't block if it fails)
     try:
         retrieved_passages = retriever.search(question)
+        retrieval_error = None
     except Exception as e:
-        return {
-            "answer": (
-                "Sorry, something went wrong while searching the knowledge base."
-            ),
-            "error": str(e),
-            "context": [],
-        }
+        retrieved_passages = []
+        retrieval_error = str(e)
 
-    # 3. If nothing is found → avoid LLM call
-    if not retrieved_passages:
-        return {
-            "answer": (
-                "Sorry, I could not find any relevant information in the knowledge "
-                "base for this question."
-            ),
-            "context": [],
-        }
-
-    # 4. Build context
+    # 4. Build context (can be empty)
     if isinstance(retrieved_passages, list):
         context_str = "\n\n".join(map(str, retrieved_passages))
     else:
         context_str = str(retrieved_passages)
 
-    # 5. System prompt for Llama 3.3
+    # 5. System prompt – no “only use context”
     system_prompt = (
-        "You are a helpful assistant that answers questions about UIR "
-        "using only the provided context."
+        "You are a helpful assistant for students at the Université "
+        "Internationale de Rabat (UIR). Use the supplied information when "
+        "it is useful, but speak naturally and avoid mentioning how you got "
+        "the information. Be concise and student‑friendly."
     )
 
-    # 6. Llama response
+    # 6. Llama response (always called)
     answer = call_llama(
         system_prompt=system_prompt,
         question=question,
         context=context_str,
     )
 
-    return {
+    result = {
         "answer": answer,
         "context": retrieved_passages,
     }
+    if retrieval_error:
+        result["retrieval_error"] = retrieval_error
+
+    return result

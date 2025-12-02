@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>UIR Assistant</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page">
+    <!-- Top logo / brand -->
+    <header class="top-bar">
+      <div class="top-left">
+        <a href="https://www.uir.ac.ma" class="logo-link">
+          <img
+            src="https://connect.uir.ac.ma/pluginfile.php/1/theme_mb2nl/logo/1758882300/Logo-UIR-2.png"
+            alt="Université Internationale de Rabat logo"
+            class="logo"
+          />
+        </a>
+       
+    </header>
+
+    <!-- Center hero -->
+    <main class="hero">
+      <div class="sparkles">✦✦</div>
+      <h1 class="hero-title" id="hero-title">
+        Ask us about our university
+      </h1>
+      <p class="hero-subtitle" id="hero-subtitle">
+        Fees, admissions, housing, scholarships and student life at UIR.
+      </p>
+    </main>
+
+    <!-- Floating centered chat + input -->
+    <section class="chat-layer">
+      <div class="chat-body" id="chat-messages">
+        <div class="message user">
+          <span class="meta" id="me-label">ME</span>
+          <div class="bubble user-bubble">
+            What can I ask you to do?
+          </div>
+        </div>
+
+        <div class="message bot">
+          <span class="meta" id="bot-label">OUR ASSISTANT</span>
+          <div class="bubble bot-bubble">
+            Great question! You can ask about:
+            1. Fees, scholarships and payment options.
+            2. Admissions, deadlines and required documents.
+            3. Housing, services and student life on campus.
+          </div>
+        </div>
+      </div>
+
+      <!-- Glassy input bar with arrow button -->
+      <div class="chat-input-row">
+        <textarea
+          id="chat-input"
+          rows="1"
+          placeholder="Ask us anything about UIR..."
+        ></textarea>
+        <button id="chat-send" class="send-btn">
+          ➤
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
